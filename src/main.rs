@@ -4,13 +4,17 @@ use cli::{
     profile::profile_directories,
 };
 use core::fmt;
+use futures::stream::{BoxStream, StreamExt, once};
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
     env,
     fs::{self},
     path::{Path, PathBuf},
     str,
-    sync::{Arc, LazyLock, RwLock},
+    sync::{
+        Arc, LazyLock, RwLock,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 use ts_query_ls::{FormattingOptions, Options};
@@ -18,8 +22,8 @@ use ts_query_ls::{FormattingOptions, Options};
 use dashmap::DashMap;
 use ropey::Rope;
 use tower_lsp::{
-    Client, LanguageServer, LspService, Server,
-    jsonrpc::Result,
+    Client, ClientSocket, LanguageServer, Loopback, LspService, Server,
+    jsonrpc::{Request, Result},
     lsp_types::{
         ClientCapabilities, CodeActionKind, CodeActionOptions, CodeActionParams,
         CodeActionProviderCapability, CodeActionResponse, CompletionOptions, CompletionParams,
@@ -213,6 +217,7 @@ impl LspClient for Client {
 
 struct Backend<C: LspClient> {
     client: C,
+    shutdown_received: Arc<AtomicBool>,
     client_capabilities: Arc<tokio::sync::RwLock<ClientCapabilities>>,
     document_map: DashMap<Url, DocumentData>,
     language_map: DashMap<String, Arc<LanguageData>>,
@@ -444,6 +449,28 @@ fn get_config_str(config: Option<String>) -> String {
     }
 }
 
+struct ExitOnClose {
+    socket: ClientSocket,
+    shutdown_received: Arc<AtomicBool>,
+}
+
+impl Loopback for ExitOnClose {
+    type RequestStream = BoxStream<'static, Request>;
+    type ResponseSink = <ClientSocket as Loopback>::ResponseSink;
+
+    fn split(self) -> (Self::RequestStream, Self::ResponseSink) {
+        let (requests, responses) = self.socket.split();
+        let requests = requests
+            .chain(once(async move {
+                // tower-lsp closes this stream on exit but waits for stdin EOF.
+                // Tokio's stdin read cannot be cancelled, so terminate the process.
+                std::process::exit(i32::from(!self.shutdown_received.load(Ordering::Relaxed)));
+            }))
+            .boxed();
+        (requests, responses)
+    }
+}
+
 #[tokio::main]
 async fn main() {
     let args = Arguments::parse();
@@ -508,12 +535,14 @@ async fn main() {
     let stdout = tokio::io::stdout();
 
     let options = Arc::new(Options::default().into());
+    let shutdown_received = Arc::new(AtomicBool::new(false));
     let (service, socket) = LspService::build(|client| {
         let lsp_layer = LspLogLayer::new(client.clone());
         tracing_subscriber::registry().with(lsp_layer).init();
 
         Backend {
             client,
+            shutdown_received: shutdown_received.clone(),
             document_map: DashMap::default(),
             language_map: DashMap::default(),
             workspace_paths: Arc::default(),
@@ -523,6 +552,11 @@ async fn main() {
         }
     })
     .finish();
+
+    let socket = ExitOnClose {
+        socket,
+        shutdown_received,
+    };
 
     Server::new(stdin, stdout, socket).serve(service).await;
 }
