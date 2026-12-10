@@ -1,6 +1,8 @@
 use tower_lsp::Client;
 use tower_lsp::lsp_types::MessageType;
 use tracing::field::Field;
+use tracing::instrument::WithSubscriber;
+use tracing::subscriber::NoSubscriber;
 use tracing::{Event, Level, Subscriber};
 use tracing_subscriber::layer::{Context, Layer};
 use tracing_subscriber::registry::LookupSpan;
@@ -42,6 +44,8 @@ where
             async move {
                 client.log_message(message_type, message).await;
             }
+            // A failed log send must not generate another log-send task.
+            .with_subscriber(NoSubscriber::default())
         });
     }
 }

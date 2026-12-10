@@ -147,6 +147,7 @@ pub mod helpers {
         let options_value = serde_json::to_value(options).unwrap();
         let (mut service, _socket) = LspService::build(|_client| Backend {
             client: MockClient::default(),
+            shutdown_received: Arc::default(),
             client_capabilities: Arc::default(),
             document_map: DashMap::default(),
             language_map: DashMap::default(),
