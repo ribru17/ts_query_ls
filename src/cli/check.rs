@@ -15,7 +15,7 @@ use crate::{
     util::{self, get_scm_files},
 };
 
-use super::{format::format_paths, lint::lint_file};
+use super::{format::format_files, lint::lint_file};
 
 static LANGUAGE_CACHE: LazyLock<DashMap<String, Arc<LanguageData>>> = LazyLock::new(DashMap::new);
 
@@ -45,8 +45,8 @@ pub async fn check_paths(
         .canonicalize()
         .expect("Workspace path should be valid");
     let workspace = Arc::new(workspace);
-    let scm_files = get_scm_files(paths);
-    let tasks = scm_files.into_iter().filter_map(|path| {
+    let scm_files: Vec<_> = get_scm_files(paths).collect();
+    let tasks = scm_files.iter().filter_map(|path| {
         let options_arc = options_arc.clone();
         let exit_code = exit_code.clone();
         let absolute_path = path.canonicalize().expect("Path should be valid");
@@ -64,7 +64,7 @@ pub async fn check_paths(
                     .map(|lang| Arc::new(init_language_data(lang, name)))
             })
         });
-        let Ok(source) = fs::read_to_string(&path) else {
+        let Ok(source) = fs::read_to_string(path) else {
             eprintln!("Failed to read {}", absolute_path.display());
             exit_code.store(1, std::sync::atomic::Ordering::Relaxed);
             return None;
@@ -72,6 +72,7 @@ pub async fn check_paths(
         let workspace = workspace.clone();
         let ignore_missing_language = false;
         let lint_opts = LintOptions::new(fix, ignore_missing_language);
+        let path = path.clone();
         Some(tokio::spawn(async move {
             if let Some(new_source) = lint_file(
                 absolute_path.as_path(),
@@ -91,7 +92,7 @@ pub async fn check_paths(
         }))
     });
     join_all(tasks).await;
-    if format && format_paths(paths, true, options.formatting_options).await != 0 {
+    if format && format_files(scm_files, true, options.formatting_options).await != 0 {
         exit_code.store(1, std::sync::atomic::Ordering::Relaxed);
     }
     exit_code.load(std::sync::atomic::Ordering::Relaxed)

@@ -102,4 +102,24 @@ mod test {
             assert_eq!(output.status.code(), Some(0));
         }
     }
+
+    #[test]
+    fn cli_check_format_warns_once_for_non_query_file() {
+        // Arrange
+        let mut command = Command::new(env!("CARGO_BIN_EXE_ts_query_ls"));
+        command.current_dir(env!("CARGO_MANIFEST_DIR"));
+        command.args(["check", "--format", "--config", "{}", "Cargo.toml"]);
+
+        // Act
+        let output = command
+            .output()
+            .expect("Failed to wait on ts-query-ls check command");
+
+        // Assert
+        assert_eq!(output.status.code(), Some(0));
+        assert_eq!(
+            String::from_utf8(output.stderr).unwrap(),
+            "Skipping Cargo.toml: not a .scm file\n"
+        );
+    }
 }
