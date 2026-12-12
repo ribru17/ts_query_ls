@@ -44,8 +44,7 @@ pub async fn initialize<C: LspClient>(
         backend
             .workspace_paths
             .read()
-            .map(|r| r.to_vec())
-            .unwrap_or_default(),
+            .map_or_default(|r| r.to_vec()),
     )
     .await;
 

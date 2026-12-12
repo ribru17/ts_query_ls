@@ -25,7 +25,7 @@ cargo = { level = "deny", priority = -1 }
 
 cargo_common_metadata = "allow"
 cast_precision_loss = "allow"
-cast-possible-truncation = "allow"
+cast_possible_truncation = "allow"
 cast_lossless = "allow"
 cast_sign_loss = "allow"
 cognitive_complexity = "allow"

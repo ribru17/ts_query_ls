@@ -228,8 +228,7 @@ async fn add_related_diagnostics<C: LspClient>(
     let deps = backend
         .dependents
         .get(uri)
-        .map(|deps| deps.clone())
-        .unwrap_or_default();
+        .map_or_default(|deps| deps.clone());
     for uri in deps {
         if seen.contains(&uri) {
             continue;
@@ -413,8 +412,7 @@ async fn get_diagnostics_recursively(
                         range: tree
                             .root_node()
                             .named_descendant_for_byte_range(true_offset, true_offset)
-                            .map(|node| node.lsp_range(&rope))
-                            .unwrap_or_default(),
+                            .map_or_default(|node| node.lsp_range(&rope)),
                         code: DiagnosticCode::InvalidPatternStructure.into(),
                         ..Default::default()
                     });
