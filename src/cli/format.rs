@@ -14,17 +14,13 @@ use crate::{
     util::{get_scm_files, parse},
 };
 
-pub async fn format_directories(
-    directories: &[PathBuf],
-    check: bool,
-    fmt_options: FormattingOptions,
-) -> i32 {
-    if directories.is_empty() {
-        eprintln!("No directories were specified to be formatted. No work was done.");
+pub async fn format_paths(paths: &[PathBuf], check: bool, fmt_options: FormattingOptions) -> i32 {
+    if paths.is_empty() {
+        eprintln!("No paths were specified to be formatted. No work was done.");
         return 1;
     }
 
-    let scm_files = get_scm_files(directories);
+    let scm_files = get_scm_files(paths);
     let exit_code = Arc::new(AtomicI32::new(0));
     let use_color = std::env::var("NO_COLOR").map_or(true, |v| v.is_empty());
     let (red, green, blue, purple) = if use_color {

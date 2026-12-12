@@ -21,17 +21,17 @@ static LANGUAGE_CACHE: LazyLock<DashMap<String, Arc<LanguageData>>> = LazyLock::
 static PATTERN_DEFINITION_QUERY: LazyLock<Query> =
     LazyLock::new(|| Query::new(&QUERY_LANGUAGE, "(program (definition) @def)").unwrap());
 
-pub async fn profile_directories(directories: &[PathBuf], config: String, per_file: bool) {
+pub async fn profile_paths(paths: &[PathBuf], config: String, per_file: bool) {
     let Ok(options) = serde_json::from_str::<Options>(&config) else {
         eprintln!("Could not parse the provided configuration");
         return;
     };
-    let directories = if directories.is_empty() {
+    let paths = if paths.is_empty() {
         &[env::current_dir().expect("Failed to get current directory")]
     } else {
-        directories
+        paths
     };
-    let scm_files = get_scm_files(directories);
+    let scm_files = get_scm_files(paths);
     let tasks = scm_files.into_iter().filter_map(|path| {
         let uri = Url::from_file_path(path.canonicalize().unwrap()).unwrap();
         let path_str = path.to_string_lossy().to_string();

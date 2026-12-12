@@ -160,11 +160,11 @@ pub(super) async fn lint_file(
     Some(rope.to_string())
 }
 
-/// Lint all the given directories according to the given configuration. Linting covers things like
+/// Lint all the given paths according to the given configuration. Linting covers things like
 /// invalid capture names or predicate signatures, but not errors like invalid node names or
 /// impossible patterns.
-pub async fn lint_directories(
-    directories: &[PathBuf],
+pub async fn lint_paths(
+    paths: &[PathBuf],
     config: String,
     workspace: Option<PathBuf>,
     fix: bool,
@@ -175,18 +175,18 @@ pub async fn lint_directories(
     };
     let options: Arc<tokio::sync::RwLock<Options>> = Arc::new(options.into());
     let exit_code = Arc::new(AtomicI32::new(0));
-    // If directories are not specified, lint all files in the current directory
-    let directories = if directories.is_empty() {
+    // If paths are not specified, lint all files in the current directory
+    let paths = if paths.is_empty() {
         &[env::current_dir().expect("Failed to get current directory")]
     } else {
-        directories
+        paths
     };
     let workspace = workspace
         .unwrap_or_else(|| env::current_dir().expect("Failed to get current directory"))
         .canonicalize()
         .expect("Workspace path should be valid");
     let workspace = Arc::new(workspace);
-    let scm_files = get_scm_files(directories);
+    let scm_files = get_scm_files(paths);
     let tasks = scm_files.into_iter().filter_map(|path| {
         let absolute_path = path.canonicalize().expect("Path should be valid");
         let exit_code = exit_code.clone();

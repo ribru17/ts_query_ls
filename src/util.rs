@@ -473,15 +473,20 @@ pub fn capture_at_pos<'t>(
 }
 
 #[cfg(test)]
-pub fn get_scm_files(directories: &[PathBuf]) -> impl Iterator<Item = PathBuf> {
-    let mut files: Vec<_> = directories
+pub fn get_scm_files(paths: &[PathBuf]) -> impl Iterator<Item = PathBuf> {
+    let mut files: Vec<_> = paths
         .iter()
-        .flat_map(|directory| {
-            ignore::Walk::new(directory)
+        .flat_map(|path| {
+            ignore::Walk::new(path)
                 .filter_map(|e| e.ok())
                 .filter(|e| {
-                    e.file_type().is_some_and(|ft| ft.is_file())
-                        && e.path().extension().is_some_and(|ext| ext == "scm")
+                    let is_file = e.file_type().is_some_and(|ft| ft.is_file());
+                    let is_scm = e.path().extension().is_some_and(|ext| ext == "scm");
+                    // Depth 0 is a path exactly as it was passed in, so don't skip it silently
+                    if is_file && !is_scm && e.depth() == 0 {
+                        eprintln!("Skipping {}: not a .scm file", e.path().display());
+                    }
+                    is_file && is_scm
                 })
                 .map(|e| e.path().to_owned())
         })
@@ -492,13 +497,18 @@ pub fn get_scm_files(directories: &[PathBuf]) -> impl Iterator<Item = PathBuf> {
 }
 
 #[cfg(not(test))]
-pub fn get_scm_files(directories: &[PathBuf]) -> impl Iterator<Item = PathBuf> {
-    directories.iter().flat_map(|directory| {
-        ignore::Walk::new(directory)
+pub fn get_scm_files(paths: &[PathBuf]) -> impl Iterator<Item = PathBuf> {
+    paths.iter().flat_map(|path| {
+        ignore::Walk::new(path)
             .filter_map(|e| e.ok())
             .filter(|e| {
-                e.file_type().is_some_and(|ft| ft.is_file())
-                    && e.path().extension().is_some_and(|ext| ext == "scm")
+                let is_file = e.file_type().is_some_and(|ft| ft.is_file());
+                let is_scm = e.path().extension().is_some_and(|ext| ext == "scm");
+                // Depth 0 is a path exactly as it was passed in, so don't skip it silently
+                if is_file && !is_scm && e.depth() == 0 {
+                    eprintln!("Skipping {}: not a .scm file", e.path().display());
+                }
+                is_file && is_scm
             })
             .map(|e| e.path().to_owned())
     })
