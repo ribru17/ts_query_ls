@@ -12,8 +12,7 @@ pub async fn did_change_configuration<C: LspClient>(
         backend
             .workspace_paths
             .read()
-            .map(|uris| uris.to_vec())
-            .unwrap_or_default(),
+            .map_or_default(|uris| uris.to_vec()),
     )
     .await;
 }

@@ -92,7 +92,7 @@ mod test {
         // Assert
         match valid {
             FormatValidity::Valid => {
-                assert!(output.stderr.is_empty());
+                assert_eq!(output.stderr, [] as [u8; 0]);
                 assert_eq!(output.status.code(), Some(0));
             }
             FormatValidity::Invalid => {

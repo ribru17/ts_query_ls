@@ -288,9 +288,9 @@ and this will activate the extension, building and starting the language server.
 
 The language server can be used as a standalone formatter by passing the
 `format` argument, e.g. `ts_query_ls format ./queries`. The command can accept
-multiple directories to format. It can also run in "check" mode by passing the
-`--check` (`-c`) flag, which will only validate formatting without writing to
-the files.
+multiple directories and/or files to format. It can also run in "check" mode
+by passing the `--check` (`-c`) flag, which will only validate formatting
+without writing to the files.
 
 ```sh
 # use this command for the full documentation
@@ -310,14 +310,15 @@ ts_query_ls check ./queries --config \
 '{"parser_install_directories": ["/home/jdoe/Documents/parsers/"]}'
 ```
 
-The command can accept a list of directories to search for queries, as well as a
-flag to pass JSON configuration to the server (needed to detect parser
-locations). If no configuration flag is passed, the command will attempt to read
-it from the `.tsqueryrc.json` configuration file in the current directory. The
-command also accepts a `--format` (`-f`) flag which instructs it to also check
-formatting for the given directories. Quick fixes can be applied to supported
-diagnostics by passing the `--fix` flag. If no directories are specified to be
-checked, then the command will search for all queries in the current directory.
+The command can accept a list of directories and/or files to search for queries,
+as well as a flag to pass JSON configuration to the server (needed to detect
+parser locations). If no configuration flag is passed, the command will attempt
+to read it from the `.tsqueryrc.json` configuration file in the current
+directory. The command also accepts a `--format` (`-f`) flag which instructs it
+to also check formatting for the given paths. Quick fixes can be applied to
+supported diagnostics by passing the `--fix` flag. If no directories are
+specified to be checked, then the command will search for all queries in the
+current directory.
 
 It may also be useful to specify the workspace directory with the `--workspace`
 flag (defaults to the current directory). This is the directory that will be

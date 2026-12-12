@@ -1,7 +1,9 @@
 use clap::{Parser, Subcommand};
 use cli::{
-    check::check_directories, format::format_directories, lint::lint_directories,
-    profile::profile_directories,
+    check::check_paths,
+    format::{format_paths, format_stdin},
+    lint::lint_paths,
+    profile::profile_paths,
 };
 use core::fmt;
 use futures::stream::{BoxStream, StreamExt, once};
@@ -358,10 +360,14 @@ struct Arguments {
 
 #[derive(Subcommand)]
 enum Commands {
-    /// Format the query files in the given directories.
+    /// Format query files.
     Format {
-        /// List of directories to format.
-        directories: Vec<PathBuf>,
+        /// Paths to .scm files or directories to search.
+        paths: Vec<PathBuf>,
+
+        /// Read a query from stdin and write the formatted query to stdout.
+        #[arg(long, conflicts_with = "paths")]
+        stdin: bool,
 
         /// Only check that formatting is valid, do not write.
         #[arg(long, short)]
@@ -371,12 +377,11 @@ enum Commands {
         #[arg(long)]
         config: Option<String>,
     },
-    /// Check the query files in the given directories for errors. This command performs a superset
-    /// of the work done by the lint command; it reads the query's language to validate query
-    /// structure, node names, etc.
+    /// Check query files for errors. This command performs a superset of the work done by the lint
+    /// command. It reads the query's language to validate query structure, node names, etc.
     Check {
-        /// List of directories to check.
-        directories: Vec<PathBuf>,
+        /// Paths to .scm files or directories to search.
+        paths: Vec<PathBuf>,
 
         /// The workspace directory where imported query modules are searched when `; inherits` is
         /// used. Defaults to the current directory.
@@ -399,13 +404,13 @@ enum Commands {
         #[arg(long, short, value_parser, num_args = 1..)]
         ignore: Vec<String>,
     },
-    /// Lint the query files in the given directories for errors. This differs from `check` because
-    /// it does not perform a full semantic analysis (e.g. analyzing for impossible patterns), but
-    /// it does validate that there are no invalid captures or predicates as specified by the
-    /// configuration options. Useful when you don't (yet?) have access to the parser objects.
+    /// Lint the query files in the given files and/or directories for errors. This differs from
+    /// `check` because it does not perform a full semantic analysis (e.g. analyzing for impossible
+    /// patterns), but it does validate that there are no invalid captures or predicatesas specified
+    /// by the configuration options. Useful when you don't (yet?) have access to the parser objects.
     Lint {
-        /// List of directories to lint.
-        directories: Vec<PathBuf>,
+        /// Paths to .scm files or directories to search.
+        paths: Vec<PathBuf>,
 
         /// The workspace directory where imported query modules are searched when `; inherits` is
         /// used. Defaults to the current directory.
@@ -422,8 +427,8 @@ enum Commands {
     },
     /// Profile each pattern in the given queries, outputting the time it takes them to compile.
     Profile {
-        /// List of directories to profile.
-        directories: Vec<PathBuf>,
+        /// Paths to .scm files or directories to search.
+        paths: Vec<PathBuf>,
 
         /// String representing server's JSON configuration.
         #[arg(long, short)]
@@ -476,7 +481,8 @@ async fn main() {
     let args = Arguments::parse();
     match args.commands {
         Some(Commands::Format {
-            directories,
+            paths,
+            stdin,
             check,
             config,
         }) => {
@@ -495,10 +501,15 @@ async fn main() {
             } else {
                 FormattingOptions::default()
             };
-            std::process::exit(format_directories(&directories, check, fmt_options).await);
+            let exit_code = if stdin {
+                format_stdin(check, fmt_options)
+            } else {
+                format_paths(&paths, check, fmt_options).await
+            };
+            std::process::exit(exit_code);
         }
         Some(Commands::Check {
-            directories,
+            paths,
             ignore,
             workspace,
             config,
@@ -507,25 +518,25 @@ async fn main() {
         }) => {
             let config_str = get_config_str(config);
             std::process::exit(
-                check_directories(&directories, ignore, config_str, workspace, format, fix).await,
+                check_paths(&paths, ignore, config_str, workspace, format, fix).await,
             );
         }
         Some(Commands::Lint {
-            directories,
+            paths,
             workspace,
             config,
             fix,
         }) => {
             let config_str = get_config_str(config);
-            std::process::exit(lint_directories(&directories, config_str, workspace, fix).await)
+            std::process::exit(lint_paths(&paths, config_str, workspace, fix).await)
         }
         Some(Commands::Profile {
-            directories,
+            paths,
             per_file,
             config,
         }) => {
             let config_str = get_config_str(config);
-            profile_directories(&directories, config_str, per_file).await;
+            profile_paths(&paths, config_str, per_file).await;
             std::process::exit(0);
         }
         None => {}

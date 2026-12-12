@@ -472,33 +472,20 @@ pub fn capture_at_pos<'t>(
     innermost_capture
 }
 
-#[cfg(test)]
-pub fn get_scm_files(directories: &[PathBuf]) -> impl Iterator<Item = PathBuf> {
-    let mut files: Vec<_> = directories
-        .iter()
-        .flat_map(|directory| {
-            ignore::Walk::new(directory)
-                .filter_map(|e| e.ok())
-                .filter(|e| {
-                    e.file_type().is_some_and(|ft| ft.is_file())
-                        && e.path().extension().is_some_and(|ext| ext == "scm")
-                })
-                .map(|e| e.path().to_owned())
-        })
-        .collect();
-    // When testing, sort files to prevent flakiness
-    files.sort();
-    files.into_iter()
-}
-
-#[cfg(not(test))]
-pub fn get_scm_files(directories: &[PathBuf]) -> impl Iterator<Item = PathBuf> {
-    directories.iter().flat_map(|directory| {
-        ignore::Walk::new(directory)
+pub fn get_scm_files(paths: &[PathBuf]) -> impl Iterator<Item = PathBuf> {
+    paths.iter().flat_map(|path| {
+        ignore::WalkBuilder::new(path)
+            .sort_by_file_path(|a, b| a.cmp(b))
+            .build()
             .filter_map(|e| e.ok())
             .filter(|e| {
-                e.file_type().is_some_and(|ft| ft.is_file())
-                    && e.path().extension().is_some_and(|ext| ext == "scm")
+                let is_file = e.file_type().is_some_and(|ft| ft.is_file());
+                let is_scm = e.path().extension().is_some_and(|ext| ext == "scm");
+                // Depth 0 is a path exactly as it was passed in, so don't skip it silently
+                if is_file && !is_scm && e.depth() == 0 {
+                    eprintln!("Skipping {}: not a .scm file", e.path().display());
+                }
+                is_file && is_scm
             })
             .map(|e| e.path().to_owned())
     })

@@ -25,7 +25,7 @@ cargo = { level = "deny", priority = -1 }
 
 cargo_common_metadata = "allow"
 cast_precision_loss = "allow"
-cast-possible-truncation = "allow"
+cast_possible_truncation = "allow"
 cast_lossless = "allow"
 cast_sign_loss = "allow"
 cognitive_complexity = "allow"
@@ -70,9 +70,6 @@ tracing-subscriber = "0.3.18"
 tree-sitter = { version = "0.27.0", features = ["std", "wasm"] }
 tree-sitter-tsquery = "0.8.0"
 uuid = { version = "1.17.0", features = ["v4"], default-features = false }
-
-[build-dependencies]
-cc = "1.1.30"
 
 [dev-dependencies]
 pretty_assertions = "1.4.1"

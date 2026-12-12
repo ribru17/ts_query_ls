@@ -317,7 +317,7 @@ pub async fn completion<C: LspClient>(
                 if parent_params && !seen.contains(&node_text) {
                     seen.insert(node_text.clone());
                     completion_items.push(CompletionItem {
-                        label: node_text.clone(),
+                        label: node_text,
                         kind: Some(CompletionItemKind::VARIABLE),
                         text_edit: text_edit.clone(),
                         ..Default::default()
