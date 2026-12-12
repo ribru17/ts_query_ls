@@ -1,5 +1,10 @@
 use clap::{Parser, Subcommand};
-use cli::{check::check_paths, format::format_paths, lint::lint_paths, profile::profile_paths};
+use cli::{
+    check::check_paths,
+    format::{format_paths, format_stdin},
+    lint::lint_paths,
+    profile::profile_paths,
+};
 use core::fmt;
 use futures::stream::{BoxStream, StreamExt, once};
 use std::{
@@ -360,6 +365,10 @@ enum Commands {
         /// Paths to .scm files or directories to search.
         paths: Vec<PathBuf>,
 
+        /// Read a query from stdin and write the formatted query to stdout.
+        #[arg(long, conflicts_with = "paths")]
+        stdin: bool,
+
         /// Only check that formatting is valid, do not write.
         #[arg(long, short)]
         check: bool,
@@ -473,6 +482,7 @@ async fn main() {
     match args.commands {
         Some(Commands::Format {
             paths,
+            stdin,
             check,
             config,
         }) => {
@@ -491,7 +501,12 @@ async fn main() {
             } else {
                 FormattingOptions::default()
             };
-            std::process::exit(format_paths(&paths, check, fmt_options).await);
+            let exit_code = if stdin {
+                format_stdin(check, fmt_options)
+            } else {
+                format_paths(&paths, check, fmt_options).await
+            };
+            std::process::exit(exit_code);
         }
         Some(Commands::Check {
             paths,
