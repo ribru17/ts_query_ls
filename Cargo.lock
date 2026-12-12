@@ -1811,7 +1811,6 @@ name = "ts_query_ls"
 version = "3.16.0"
 dependencies = [
  "anstyle",
- "cc",
  "clap",
  "dashmap 6.2.1",
  "diffy",

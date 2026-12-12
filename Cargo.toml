@@ -71,9 +71,6 @@ tree-sitter = { version = "0.27.0", features = ["std", "wasm"] }
 tree-sitter-tsquery = "0.8.0"
 uuid = { version = "1.17.0", features = ["v4"], default-features = false }
 
-[build-dependencies]
-cc = "1.1.30"
-
 [dev-dependencies]
 pretty_assertions = "1.4.1"
 rstest = "0.26.1"
